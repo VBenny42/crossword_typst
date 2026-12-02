@@ -23,8 +23,6 @@ impl Words {
             full: HashMap::new(),
         }
     }
-
-    pub fn update(&mut self, state: &PuzzleState) {}
 }
 
 impl PuzzleState {
@@ -88,7 +86,7 @@ impl PuzzleState {
 
         Ok(Self {
             puzzle,
-            words: Words::new(),
+            words: HashMap::new(),
             clues_info,
             intersections,
             args: args.clone(),

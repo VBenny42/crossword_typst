@@ -82,6 +82,8 @@ impl PuzzleState {
         let down_clue_keys = self.clues_info.down.keys().copied().collect::<Vec<_>>();
         self.update_clues_status(&mut new_solves, &across_clue_keys, &down_clue_keys, None);
 
+        self.update_words(None);
+
         let mut first_run = true;
 
         compiler.compile_pdf(self)?;
@@ -309,6 +311,26 @@ impl PuzzleState {
 
                     should_recompile = true;
                 }
+                s if let Some((clue_number, direction)) = self.guess_clue_from_input(s) => {
+                    let (_, clue_info) = try_or_continue!(
+                        self.select_clue(clue_number, Some(s)),
+                        "Error getting clue info:"
+                    );
+
+                    last_solve.not_solved = true;
+                    last_solve.clue_number = clue_number;
+                    last_solve.max_length = clue_info.length;
+                    last_solve.direction = direction;
+
+                    try_or_continue!(
+                        self.solve_clue(clue_number, direction, Some(s)),
+                        "Solve guess:"
+                    );
+
+                    updated_clue = Some((last_solve.clue_number, last_solve.direction));
+
+                    should_recompile = true;
+                }
                 s => println!("{RED_ESC}Invalid choice, please try again. {s}{RESET_ESC}"),
             }
 
@@ -321,6 +343,7 @@ impl PuzzleState {
                     &down_clue_keys,
                     updated_clue,
                 );
+
                 // updated_clue = None;
 
                 // If there any blanks left after solve, the last solve should still be set

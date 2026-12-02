@@ -2,7 +2,7 @@ use std::{borrow::Cow, cmp::Ordering, error::Error};
 
 use crate::{
     puzzle::input,
-    types::{BLANK_CELL, ClueInfo, CluesInfo, Direction, PuzzleState},
+    types::{BLANK_CELL, ClueInfo, CluesInfo, Direction, PuzzleState, Words},
 };
 
 impl CluesInfo {
@@ -342,6 +342,145 @@ impl PuzzleState {
         }
     }
 
+    pub fn update_words(&mut self, updated_clue: Option<(u8, Direction)>) {
+        match updated_clue {
+            None => {
+                for (clue_number, clue_info) in &self.clues_info.across {
+                    if clue_info.solved {
+                        continue;
+                    }
+                    let (word_so_far, full_word) =
+                        self.get_clue_so_far(*clue_number, Direction::Across);
+                    // Get unsolved letters only
+                    let partial_word: String = word_so_far
+                        .chars()
+                        .zip(full_word.chars())
+                        .filter(|(wsf, fw)| wsf != fw)
+                        .map(|(_, fw)| fw)
+                        .collect();
+                    let full_word = full_word.to_string();
+                    let partial_length = partial_word.len();
+                    let full_length = full_word.len();
+
+                    let partial_words = self.words.entry(partial_length).or_insert_with(Words::new);
+                    partial_words
+                        .partial
+                        .insert((*clue_number, Direction::Across), partial_word);
+
+                    let full_words = self.words.entry(full_length).or_insert_with(Words::new);
+                    full_words
+                        .full
+                        .insert((*clue_number, Direction::Across), full_word.to_string());
+                }
+                for (clue_number, clue_info) in &self.clues_info.down {
+                    if clue_info.solved {
+                        continue;
+                    }
+                    let (word_so_far, full_word) =
+                        self.get_clue_so_far(*clue_number, Direction::Down);
+                    let partial_word: String = word_so_far
+                        .chars()
+                        .zip(full_word.chars())
+                        .filter(|(wsf, fw)| wsf != fw)
+                        .map(|(_, fw)| fw)
+                        .collect();
+                    let full_word = full_word.to_string();
+                    let partial_length = partial_word.len();
+                    let full_length = full_word.len();
+
+                    let partial_words = self.words.entry(partial_length).or_insert_with(Words::new);
+                    partial_words
+                        .partial
+                        .insert((*clue_number, Direction::Down), partial_word);
+
+                    let full_words = self.words.entry(full_length).or_insert_with(Words::new);
+                    full_words
+                        .full
+                        .insert((*clue_number, Direction::Down), full_word.to_string());
+                }
+            }
+            Some((clue_number, direction)) => {
+                // If fully solved, remove the k-v pair from both partial and full
+                // Search through all the partial hasmaps with length less than clue
+                let clue_info = self
+                    .clues_info
+                    .get_clue_info(clue_number, direction)
+                    .unwrap();
+                let length = clue_info.length;
+                match clue_info.solved {
+                    true => {
+                        let full_entry = self.words.get_mut(&length).unwrap();
+                        full_entry.full.remove(&(clue_number, direction));
+
+                        for i in 1..length + 1 {
+                            let partial_entry = self.words.get_mut(&i);
+                            if partial_entry.is_none() {
+                                continue;
+                            }
+                            let partial_entry = partial_entry.unwrap();
+                            if partial_entry
+                                .partial
+                                .remove(&(clue_number, direction))
+                                .is_some()
+                            {
+                                return;
+                            }
+                        }
+                    }
+                    // Only remove original partial entry, and add new partial entry
+                    false => {
+                        for i in 1..length + 1 {
+                            let partial_entry = self.words.get_mut(&i);
+                            if partial_entry.is_none() {
+                                continue;
+                            }
+                            let partial_entry = partial_entry.unwrap();
+                            if partial_entry
+                                .partial
+                                .remove(&(clue_number, direction))
+                                .is_some()
+                            {
+                                break;
+                            }
+                        }
+
+                        let (word_so_far, full_word) = self.get_clue_so_far(clue_number, direction);
+                        let partial_word: String = word_so_far
+                            .chars()
+                            .zip(full_word.chars())
+                            .filter(|(wsf, fw)| wsf != fw)
+                            .map(|(_, fw)| fw)
+                            .collect();
+                        let partial_length = partial_word.len();
+
+                        let partial_words =
+                            self.words.entry(partial_length).or_insert_with(Words::new);
+                        partial_words
+                            .partial
+                            .insert((clue_number, direction), partial_word);
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn guess_clue_from_input(&self, guess: &str) -> Option<(u8, Direction)> {
+        // Check partial and full length, only return if there is an exact match
+        let length = guess.len();
+        let entry = self.words.get(&length)?;
+        for (k, v) in entry.partial.iter() {
+            if guess.eq_ignore_ascii_case(v) {
+                return Some(*k);
+            }
+        }
+        for (k, v) in entry.full.iter() {
+            if guess.eq_ignore_ascii_case(v) {
+                return Some(*k);
+            }
+        }
+        None
+    }
+
     pub(crate) fn update_clues_status(
         &mut self,
         new_solves: &mut Vec<(u8, Direction)>,
@@ -368,6 +507,7 @@ impl PuzzleState {
 
             // Check actual clue
             self.update_clue_status(new_solves, clue_number, direction);
+            self.update_words(Some((clue_number, direction)));
 
             // Check only clues for other direction
             let alternate_idx = match direction {
@@ -382,11 +522,10 @@ impl PuzzleState {
                     // Clue is not the default one
                     && possible_clues[alternate_idx] != u8::default()
                 {
-                    self.update_clue_status(
-                        new_solves,
-                        possible_clues[alternate_idx],
-                        alternate_direction,
-                    );
+                    let alternate_clue_number = possible_clues[alternate_idx];
+                    self.update_clue_status(new_solves, alternate_clue_number, alternate_direction);
+
+                    self.update_words(Some((alternate_clue_number, alternate_direction)));
                 }
             }
 
