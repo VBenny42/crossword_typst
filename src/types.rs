@@ -23,10 +23,18 @@ pub struct CluesInfo {
 }
 
 #[derive(Debug)]
+pub struct Words {
+    pub partial: HashMap<u8, Vec<String>>,
+    pub full: HashMap<u8, Vec<String>>,
+}
+
+#[derive(Debug)]
 pub struct PuzzleState {
     pub puzzle: Puzzle,
     pub clues_info: CluesInfo,
     pub intersections: Intersections,
+
+    pub words: Words,
 
     pub args: Args,
 }

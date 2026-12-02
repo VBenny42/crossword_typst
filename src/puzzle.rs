@@ -9,12 +9,23 @@ use std::{
 };
 
 use crate::types::{
-    BLACK_CELL, BLANK_CELL, ClueInfo, CluesInfo, Intersections, OutputFormat, PuzzleState,
+    BLACK_CELL, BLANK_CELL, ClueInfo, CluesInfo, Intersections, OutputFormat, PuzzleState, Words,
 };
 
 mod clues;
 mod remove;
 mod solve;
+
+impl Words {
+    pub fn new() -> Self {
+        Self {
+            partial: HashMap::new(),
+            full: HashMap::new(),
+        }
+    }
+
+    pub fn update(&mut self, state: &PuzzleState) {}
+}
 
 impl PuzzleState {
     pub fn new(args: &crate::Args) -> Result<Self, Box<dyn Error>> {
@@ -77,6 +88,7 @@ impl PuzzleState {
 
         Ok(Self {
             puzzle,
+            words: Words::new(),
             clues_info,
             intersections,
             args: args.clone(),
