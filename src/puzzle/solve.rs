@@ -298,19 +298,6 @@ impl PuzzleState {
 
                     should_recompile = true;
                 }
-                s if s.is_ascii() && last_solve.not_solved && s.len() <= last_solve.max_length => {
-                    // The length check is actually not even needed
-                    // solve_clue will error out if it's bad input
-                    // The ascii check is just nice sanity check
-                    try_or_continue!(
-                        self.solve_clue(last_solve.clue_number, last_solve.direction, Some(s)),
-                        "Solve retry:"
-                    );
-
-                    updated_clue = Some((last_solve.clue_number, last_solve.direction));
-
-                    should_recompile = true;
-                }
                 s if let Some((clue_number, direction)) = self.guess_clue_from_input(s) => {
                     let (_, clue_info) = try_or_continue!(
                         self.select_clue(clue_number, Some(s)),
@@ -325,6 +312,19 @@ impl PuzzleState {
                     try_or_continue!(
                         self.solve_clue(clue_number, direction, Some(s)),
                         "Solve guess:"
+                    );
+
+                    updated_clue = Some((last_solve.clue_number, last_solve.direction));
+
+                    should_recompile = true;
+                }
+                s if s.is_ascii() && last_solve.not_solved && s.len() <= last_solve.max_length => {
+                    // The length check is actually not even needed
+                    // solve_clue will error out if it's bad input
+                    // The ascii check is just nice sanity check
+                    try_or_continue!(
+                        self.solve_clue(last_solve.clue_number, last_solve.direction, Some(s)),
+                        "Solve retry:"
                     );
 
                     updated_clue = Some((last_solve.clue_number, last_solve.direction));
