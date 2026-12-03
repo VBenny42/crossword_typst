@@ -1,4 +1,8 @@
-use std::{borrow::Cow, cmp::Ordering, error::Error};
+use std::{
+    borrow::Cow,
+    cmp::{Ordering, Reverse},
+    error::Error,
+};
 
 use crate::{
     puzzle::input,
@@ -27,6 +31,13 @@ impl CluesInfo {
             Direction::Down => self.down.get_mut(&clue_number),
         }
     }
+}
+
+fn matching_positions(a: &str, b: &str) -> usize {
+    a.bytes()
+        .zip(b.bytes())
+        .filter(|(x, y)| x.eq_ignore_ascii_case(y))
+        .count()
 }
 
 impl PuzzleState {
@@ -465,41 +476,16 @@ impl PuzzleState {
     }
 
     pub fn guess_clue_from_input(&self, guess: &str) -> Option<(u8, Direction)> {
-        let length = guess.len();
-        let entry = self.words.get(&length)?;
+        let entry = self.words.get(&guess.len())?;
 
-        let mut best_guess: Option<(u8, Direction)> = None;
-        let mut best_guess_score = usize::MAX;
-
-        for (k, v) in entry.partial.iter() {
-            if guess.eq_ignore_ascii_case(v) {
-                return Some(*k);
-            }
-            let score = v
-                .chars()
-                .zip(guess.chars())
-                .filter(|(v_ch, g_ch)| !v_ch.eq_ignore_ascii_case(g_ch))
-                .count();
-            if score < best_guess_score {
-                best_guess_score = score;
-                best_guess = Some(*k);
-            }
-        }
-        for (k, v) in entry.full.iter() {
-            if guess.eq_ignore_ascii_case(v) {
-                return Some(*k);
-            }
-            let score = v
-                .chars()
-                .zip(guess.chars())
-                .filter(|(v_ch, g_ch)| !v_ch.eq_ignore_ascii_case(g_ch))
-                .count();
-            if score < best_guess_score {
-                best_guess_score = score;
-                best_guess = Some(*k);
-            }
-        }
-        best_guess
+        entry
+            .partial
+            .iter()
+            .chain(entry.full.iter())
+            .map(|(k, word)| (k, matching_positions(word, guess)))
+            .filter(|&(_, matches)| matches > 0)
+            .min_by_key(|&(_, matches)| Reverse(matches))
+            .map(|(k, _)| *k)
     }
 
     pub(crate) fn update_clues_status(
