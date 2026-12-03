@@ -412,15 +412,18 @@ impl PuzzleState {
             }
             Some((clue_number, direction)) => {
                 // If fully solved, remove the k-v pair from both partial and full
-                // Search through all the partial hasmaps with length less than clue
+                // Search through all the partial hashmaps with length less than clue
                 let clue_info = self
                     .clues_info
                     .get_clue_info(clue_number, direction)
-                    .unwrap();
+                    .expect("Clue number will always be valid");
                 let length = clue_info.length;
                 match clue_info.solved {
                     true => {
-                        let full_entry = self.words.get_mut(&length).unwrap();
+                        let full_entry = self
+                            .words
+                            .get_mut(&length)
+                            .expect("Full entry should always exist");
                         full_entry.full.remove(&(clue_number, direction));
 
                         for i in 1..length + 1 {
@@ -428,7 +431,8 @@ impl PuzzleState {
                             if partial_entry.is_none() {
                                 continue;
                             }
-                            let partial_entry = partial_entry.unwrap();
+                            let partial_entry =
+                                partial_entry.expect("Partial entry should exist at this point");
                             if partial_entry
                                 .partial
                                 .remove(&(clue_number, direction))
@@ -445,7 +449,8 @@ impl PuzzleState {
                             if partial_entry.is_none() {
                                 continue;
                             }
-                            let partial_entry = partial_entry.unwrap();
+                            let partial_entry =
+                                partial_entry.expect("Partial entry should exist at this point");
                             if partial_entry
                                 .partial
                                 .remove(&(clue_number, direction))
@@ -483,6 +488,7 @@ impl PuzzleState {
             .iter()
             .chain(entry.full.iter())
             .map(|(k, word)| (k, matching_positions(word, guess)))
+            // Don't check clues with no match at all
             .filter(|&(_, matches)| matches > 0)
             .min_by_key(|&(_, matches)| Reverse(matches))
             .map(|(k, _)| *k)

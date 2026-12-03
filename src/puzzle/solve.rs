@@ -101,7 +101,7 @@ impl PuzzleState {
             "Can also reveal a clue by entering the clue number followed by your guess, e.g., `7 <CLUENUMBER>`."
         );
         println!(
-            "Can also type the guess for last solved clue and the solver will try and use it, e.g. `<GUESS>`."
+            "Can also type the guess for any clue and the solver will try and use it, e.g. `<GUESS>`."
         );
 
         let mut last_solve = LastSolve::default();
