@@ -465,20 +465,41 @@ impl PuzzleState {
     }
 
     pub fn guess_clue_from_input(&self, guess: &str) -> Option<(u8, Direction)> {
-        // Check partial and full length, only return if there is an exact match
         let length = guess.len();
         let entry = self.words.get(&length)?;
+
+        let mut best_guess: Option<(u8, Direction)> = None;
+        let mut best_guess_score = usize::MAX;
+
         for (k, v) in entry.partial.iter() {
             if guess.eq_ignore_ascii_case(v) {
                 return Some(*k);
+            }
+            let score = v
+                .chars()
+                .zip(guess.chars())
+                .filter(|(v_ch, g_ch)| !v_ch.eq_ignore_ascii_case(g_ch))
+                .count();
+            if score < best_guess_score {
+                best_guess_score = score;
+                best_guess = Some(*k);
             }
         }
         for (k, v) in entry.full.iter() {
             if guess.eq_ignore_ascii_case(v) {
                 return Some(*k);
             }
+            let score = v
+                .chars()
+                .zip(guess.chars())
+                .filter(|(v_ch, g_ch)| !v_ch.eq_ignore_ascii_case(g_ch))
+                .count();
+            if score < best_guess_score {
+                best_guess_score = score;
+                best_guess = Some(*k);
+            }
         }
-        None
+        best_guess
     }
 
     pub(crate) fn update_clues_status(
