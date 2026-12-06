@@ -100,9 +100,11 @@ impl PuzzleState {
         println!(
             "Can also reveal a clue by entering the clue number followed by your guess, e.g., `7 <CLUENUMBER>`."
         );
-        println!(
-            "Can also type the guess for any clue and the solver will try and use it, e.g. `<GUESS>`."
-        );
+        if self.args.guess_clue {
+            println!(
+                "Can also type the guess for any clue and the solver will try and use it, e.g. `<GUESS>`."
+            );
+        }
 
         let mut last_solve = LastSolve::default();
         let mut updated_clue: Option<(u8, Direction)> = None;
@@ -298,7 +300,9 @@ impl PuzzleState {
 
                     should_recompile = true;
                 }
-                s if let Some((clue_number, direction)) = self.guess_clue_from_input(s) => {
+                s if self.args.guess_clue
+                    && let Some((clue_number, direction)) = self.guess_clue_from_input(s) =>
+                {
                     let (_, clue_info) = try_or_continue!(
                         self.select_clue(clue_number, Some(s)),
                         "Error getting clue info:"
