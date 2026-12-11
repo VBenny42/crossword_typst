@@ -426,7 +426,7 @@ impl PuzzleState {
                             .expect("Full entry should always exist");
                         full_entry.full.remove(&(clue_number, direction));
 
-                        for i in 1..length + 1 {
+                        for i in 1..=length {
                             let partial_entry = self.words.get_mut(&i);
                             if partial_entry.is_none() {
                                 continue;
@@ -444,7 +444,7 @@ impl PuzzleState {
                     }
                     // Only remove original partial entry, and add new partial entry
                     false => {
-                        for i in 1..length + 1 {
+                        for i in 1..=length {
                             let partial_entry = self.words.get_mut(&i);
                             if partial_entry.is_none() {
                                 continue;
