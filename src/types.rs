@@ -23,10 +23,18 @@ pub struct CluesInfo {
 }
 
 #[derive(Debug)]
+pub struct Words {
+    pub partial: HashMap<(u8, Direction), String>,
+    pub full: HashMap<(u8, Direction), String>,
+}
+
+#[derive(Debug)]
 pub struct PuzzleState {
     pub puzzle: Puzzle,
     pub clues_info: CluesInfo,
     pub intersections: Intersections,
+
+    pub words: HashMap<usize, Words>,
 
     pub args: Args,
 }
@@ -34,7 +42,7 @@ pub struct PuzzleState {
 pub const BLANK_CELL: char = '-';
 pub const BLACK_CELL: char = '.';
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
 pub enum Direction {
     Across,
     Down,

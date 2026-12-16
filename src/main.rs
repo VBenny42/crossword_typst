@@ -34,6 +34,9 @@ pub struct Args {
     #[arg(short, long, action = SetTrue, help = "Just write the output file and exit")]
     write_only: bool,
 
+    #[arg(short, long, action = SetTrue, help = "Guess typed words")]
+    guess_clue: bool,
+
     #[arg(
         short,
         long,

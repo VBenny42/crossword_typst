@@ -82,6 +82,8 @@ impl PuzzleState {
         let down_clue_keys = self.clues_info.down.keys().copied().collect::<Vec<_>>();
         self.update_clues_status(&mut new_solves, &across_clue_keys, &down_clue_keys, None);
 
+        self.update_words(None);
+
         let mut first_run = true;
 
         compiler.compile_pdf(self)?;
@@ -98,9 +100,11 @@ impl PuzzleState {
         println!(
             "Can also reveal a clue by entering the clue number followed by your guess, e.g., `7 <CLUENUMBER>`."
         );
-        println!(
-            "Can also type the guess for last solved clue and the solver will try and use it, e.g. `<GUESS>`."
-        );
+        if self.args.guess_clue {
+            println!(
+                "Can also type the guess for any clue and the solver will try and use it, e.g. `<GUESS>`."
+            );
+        }
 
         let mut last_solve = LastSolve::default();
         let mut updated_clue: Option<(u8, Direction)> = None;
@@ -296,6 +300,28 @@ impl PuzzleState {
 
                     should_recompile = true;
                 }
+                s if self.args.guess_clue
+                    && let Some((clue_number, direction)) = self.guess_clue_from_input(s) =>
+                {
+                    let (_, clue_info) = try_or_continue!(
+                        self.select_clue(clue_number, Some(s)),
+                        "Error getting clue info:"
+                    );
+
+                    last_solve.not_solved = true;
+                    last_solve.clue_number = clue_number;
+                    last_solve.max_length = clue_info.length;
+                    last_solve.direction = direction;
+
+                    try_or_continue!(
+                        self.solve_clue(clue_number, direction, Some(s)),
+                        "Solve guess:"
+                    );
+
+                    updated_clue = Some((last_solve.clue_number, last_solve.direction));
+
+                    should_recompile = true;
+                }
                 s if s.is_ascii() && last_solve.not_solved && s.len() <= last_solve.max_length => {
                     // The length check is actually not even needed
                     // solve_clue will error out if it's bad input
@@ -321,6 +347,7 @@ impl PuzzleState {
                     &down_clue_keys,
                     updated_clue,
                 );
+
                 // updated_clue = None;
 
                 // If there any blanks left after solve, the last solve should still be set
